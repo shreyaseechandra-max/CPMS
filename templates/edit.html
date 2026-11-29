@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Student</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <h1>Edit Student Details</h1>
+
+    <form method="POST">
+
+        Name:
+        <input type="text" name="name"
+               value="{{ student.name }}" required>
+        <br><br>
+
+        Email:
+        <input type="email" name="email"
+               value="{{ student.email }}" required>
+        <br><br>
+
+        Department:
+        <input type="text" name="department"
+               value="{{ student.department }}" required>
+        <br><br>
+
+        CGPA:
+        <input type="number" name="cgpa"
+               value="{{ student.cgpa }}"
+               step="0.01" min="0" max="10" required>
+        <br><br>
+
+        Phone:
+        <input type="text" name="phone"
+               value="{{ student.phone }}">
+        <br><br>
+
+        <button type="submit">Update Student</button>
+
+    </form>
+
+    <br>
+    <a href="/students">Back to Students</a>
+
+</body>
+</html>

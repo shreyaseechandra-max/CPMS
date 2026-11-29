@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Management - CPMS</title>
+
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+
+<body>
+
+    <h1>College Placement Management System</h1>
+    <h2>Student Management</h2>
+
+    <form method="POST">
+
+        <h3>Add New Student</h3>
+
+        <input type="text" name="name"
+               placeholder="Student Name" required>
+
+        <input type="email" name="email"
+               placeholder="Email" required>
+
+        <input type="text" name="department"
+               placeholder="Department" required>
+
+        <input type="number" name="cgpa"
+               placeholder="CGPA" step="0.01"
+               min="0" max="10" required>
+
+        <input type="text" name="phone"
+               placeholder="Phone Number">
+
+        <button type="submit">Add Student</button>
+
+    </form>
+
+
+    <h3>Student Records</h3>
+
+<form method="GET" action="/students">
+
+    <input type="text"
+           name="search"
+           placeholder="Search by name, email or department">
+
+    <button type="submit">Search</button>
+
+    <a href="/students">Show All</a>
+
+</form>
+
+    <table>
+
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>CGPA</th>
+            <th>Phone</th>
+            <th>Action</th>
+        </tr>
+
+        {% for student in students %}
+
+        <tr>
+            <td>{{ student.id }}</td>
+            <td>{{ student.name }}</td>
+            <td>{{ student.email }}</td>
+            <td>{{ student.department }}</td>
+            <td>{{ student.cgpa }}</td>
+            <td>{{ student.phone }}</td>
+
+            <td>
+    <a href="/edit/{{ student.id }}">Edit</a> |
+
+    <a class="delete"
+       href="/delete/{{ student.id }}"
+       onclick="return confirm('Delete this student?')">
+       Delete
+    </a>
+</td>
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+    <br>
+    <a href="/" class="back-btn">← Back to Dashboard</a>
+
+</body>
+</html>

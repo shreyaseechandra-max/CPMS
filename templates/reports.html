@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Placement Reports</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f1f5f9;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #1e293b;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin: 25px 0;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            width: 180px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        .card h3 {
+            color: #475569;
+        }
+
+        .card p {
+            font-size: 30px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        table {
+            width: 100%;
+            background: white;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #2563eb;
+            color: white;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <h1>Placement Reports Dashboard</h1>
+
+    <div class="container">
+
+        <div class="card">
+            <h3>Total Students</h3>
+            <p>{{ total_students }}</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Companies</h3>
+            <p>{{ total_companies }}</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Drives</h3>
+            <p>{{ total_drives }}</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Applications</h3>
+            <p>{{ total_applications }}</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Selected</h3>
+            <p>{{ total_selected }}</p>
+        </div>
+
+    </div>
+
+    <h2>Selected Students Report</h2>
+
+    <table>
+
+        <tr>
+            <th>Student Name</th>
+            <th>Department</th>
+            <th>CGPA</th>
+            <th>Company</th>
+            <th>Job Role</th>
+        </tr>
+
+        {% for student in selected_students %}
+
+        <tr>
+            <td>{{ student.name }}</td>
+            <td>{{ student.department }}</td>
+            <td>{{ student.cgpa }}</td>
+            <td>{{ student.company_name }}</td>
+            <td>{{ student.job_title }}</td>
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="5">No selected students found.</td>
+        </tr>
+
+        {% endfor %}
+
+    </table>
+<br>
+<a href="/" class="back-btn">← Back to Dashboard</a>
+</body>
+</html>

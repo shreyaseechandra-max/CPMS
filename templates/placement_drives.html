@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Placement Drive Management</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f1f5f9;
+            padding: 30px;
+        }
+
+        form {
+            background: white;
+            padding: 20px;
+            width: 400px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        input, textarea, select {
+            width: 95%;
+            padding: 10px;
+            margin: 8px 0;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            background: white;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #2563eb;
+            color: white;
+        }
+
+        a {
+            color: #2563eb;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <h1>Placement Drive Management</h1>
+
+    <h2>Add New Placement Drive</h2>
+
+    <form method="POST">
+
+        <label>Select Company</label>
+        <select name="company_id" required>
+            <option value="">Select Company</option>
+
+            {% for company in companies %}
+            <option value="{{ company.id }}">
+                {{ company.company_name }}
+            </option>
+            {% endfor %}
+
+        </select>
+
+        <label>Job Title</label>
+        <input type="text" name="job_title" required>
+
+        <label>Job Description</label>
+        <textarea name="job_description"></textarea>
+
+        <label>Package (LPA)</label>
+        <input type="number" name="package"
+               step="0.1" min="0" required>
+
+        <label>Eligibility CGPA</label>
+        <input type="number" name="eligibility_cgpa"
+               step="0.01" min="0" max="10" required>
+
+        <label>Drive Date</label>
+        <input type="date" name="drive_date" required>
+
+        <label>Application Deadline</label>
+        <input type="date" name="application_deadline" required>
+
+        <button type="submit">Add Drive</button>
+
+    </form>
+
+    <h2>Available Placement Drives</h2>
+
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Company</th>
+            <th>Job Title</th>
+            <th>Package</th>
+            <th>Minimum CGPA</th>
+            <th>Drive Date</th>
+            <th>Deadline</th>
+            <th>Action</th>
+        </tr>
+
+        {% for drive in drives %}
+        <tr>
+            <td>{{ drive.id }}</td>
+            <td>{{ drive.company_name }}</td>
+            <td>{{ drive.job_title }}</td>
+            <td>{{ drive.package }} LPA</td>
+            <td>{{ drive.eligibility_cgpa }}</td>
+            <td>{{ drive.drive_date }}</td>
+            <td>{{ drive.application_deadline }}</td>
+
+            <td>
+                <a href="/edit_drive/{{ drive.id }}">Edit</a>
+                |
+                <a href="/delete_drive/{{ drive.id }}"
+                   onclick="return confirm('Are you sure you want to delete this drive?')">
+                   Delete
+                </a>
+            </td>
+        </tr>
+        {% endfor %}
+
+    </table>
+<br>
+<a href="/" class="back-btn">← Back to Dashboard</a>
+</body>
+</html>

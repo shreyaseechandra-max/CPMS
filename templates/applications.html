@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Placement Application Management</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f1f5f9;
+            padding: 30px;
+        }
+
+        form {
+            background: white;
+            padding: 20px;
+            width: 400px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        select {
+            width: 95%;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            background: white;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #2563eb;
+            color: white;
+        }
+
+        .message {
+            font-weight: bold;
+            color: green;
+            margin: 15px 0;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <h1>Placement Application Management</h1>
+
+    <h2>Apply for a Placement Drive</h2>
+
+    <form method="POST">
+
+        <label>Select Student</label>
+
+        <select name="student_id" required>
+            <option value="">Select Student</option>
+
+            {% for student in students %}
+            <option value="{{ student.id }}">
+                {{ student.name }} (ID: {{ student.id }})
+            </option>
+            {% endfor %}
+
+        </select>
+
+        <label>Select Placement Drive</label>
+
+        <select name="drive_id" required>
+            <option value="">Select Drive</option>
+
+            {% for drive in drives %}
+            <option value="{{ drive.id }}">
+                {{ drive.job_title }} - {{ drive.company_name }}
+            </option>
+            {% endfor %}
+
+        </select>
+
+        <button type="submit">Apply Now</button>
+
+    </form>
+
+    <div class="message">
+        {{ message }}
+    </div>
+
+    <h2>Application Records</h2>
+
+    <table>
+
+        <tr>
+            <th>Application ID</th>
+            <th>Student Name</th>
+            <th>Company</th>
+            <th>Job Title</th>
+            <th>Application Date</th>
+            <th>Status</th>
+            <th>Update Status</th>
+        </tr>
+
+        {% for application in applications %}
+
+        <tr>
+            <td>{{ application.id }}</td>
+            <td>{{ application.name }}</td>
+            <td>{{ application.company_name }}</td>
+            <td>{{ application.job_title }}</td>
+            <td>{{ application.application_date }}</td>
+            <td>{{ application.status }}</td>
+
+<td>
+    <form method="POST"
+          action="/update_application/{{ application.id }}">
+
+        <select name="status">
+            <option value="Applied">Applied</option>
+            <option value="Shortlisted">Shortlisted</option>
+            <option value="Selected">Selected</option>
+            <option value="Rejected">Rejected</option>
+        </select>
+
+        <button type="submit">Update</button>
+    </form>
+</td>
+        </tr>
+
+        {% endfor %}
+
+    </table>
+<br>
+<a href="/" class="back-btn">← Back to Dashboard</a>
+
+</body>
+</html>

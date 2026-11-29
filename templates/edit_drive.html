@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Placement Drive</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f1f5f9;
+            padding: 30px;
+        }
+
+        form {
+            background: white;
+            padding: 20px;
+            width: 400px;
+            border-radius: 10px;
+        }
+
+        input, textarea {
+            width: 95%;
+            padding: 10px;
+            margin: 8px 0;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <h1>Edit Placement Drive</h1>
+
+    <form method="POST">
+
+        <label>Job Title</label>
+        <input type="text" name="job_title"
+               value="{{ drive.job_title }}" required>
+
+        <label>Job Description</label>
+        <textarea name="job_description"
+                  rows="3">{{ drive.job_description }}</textarea>
+
+        <label>Package (LPA)</label>
+        <input type="number" name="package"
+               value="{{ drive.package }}"
+               step="0.1" min="0" required>
+
+        <label>Eligibility CGPA</label>
+        <input type="number" name="eligibility_cgpa"
+               value="{{ drive.eligibility_cgpa }}"
+               step="0.01" min="0" max="10" required>
+
+        <label>Drive Date</label>
+        <input type="date" name="drive_date"
+               value="{{ drive.drive_date }}" required>
+
+        <label>Application Deadline</label>
+        <input type="date" name="application_deadline"
+               value="{{ drive.application_deadline }}" required>
+
+        <button type="submit">Update Drive</button>
+
+    </form>
+
+</body>
+</html>

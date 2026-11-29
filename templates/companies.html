@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Company Management - CPMS</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f1f5f9;
+            padding: 30px;
+        }
+
+        h1 { color: #1e3a8a; }
+
+        form {
+            background: white;
+            padding: 20px;
+            width: 350px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        input {
+            width: 95%;
+            padding: 10px;
+            margin: 8px 0;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            background: white;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            background: #1e40af;
+            color: white;
+        }
+
+        .delete { color: red; }
+        .edit { color: blue; }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <h1>College Placement Management System</h1>
+    <h2>Company Management</h2>
+
+    <form method="POST" action="/companies">
+        <h3>Add New Company</h3>
+
+        <input type="text" name="company_name"
+               placeholder="Company Name" required>
+
+        <input type="text" name="job_role"
+               placeholder="Job Role" required>
+
+        <input type="number" name="package"
+               placeholder="Package (LPA)"
+               step="0.1" min="0" required>
+
+        <input type="number" name="eligibility_cgpa"
+               placeholder="Minimum CGPA"
+               step="0.01" min="0" max="10" required>
+
+        <input type="text" name="location"
+               placeholder="Location" required>
+
+        <button type="submit">Add Company</button>
+    </form>
+
+    <h3>Company Records</h3>
+
+<form method="GET" action="/companies">
+
+    <input type="text" name="search"
+           placeholder="Search by company, job role or location">
+
+    <button type="submit">Search</button>
+
+    <a href="/companies">Show All</a>
+
+</form>
+
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Company Name</th>
+            <th>Job Role</th>
+            <th>Package (LPA)</th>
+            <th>Eligibility CGPA</th>
+            <th>Location</th>
+            <th>Action</th>
+        </tr>
+
+        {% for company in companies %}
+        <tr>
+            <td>{{ company.id }}</td>
+            <td>{{ company.company_name }}</td>
+            <td>{{ company.job_role }}</td>
+            <td>{{ company.package }}</td>
+            <td>{{ company.eligibility_cgpa }}</td>
+            <td>{{ company.location }}</td>
+
+            <td>
+                <a class="edit"
+                   href="/edit_company/{{ company.id }}">
+                   Edit
+                </a>
+
+                |
+
+                <a class="delete"
+                   href="/delete_company/{{ company.id }}"
+                   onclick="return confirm('Are you sure?')">
+                   Delete
+                </a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+<br>
+<a href="/" class="back-btn">← Back to Dashboard</a>
+</body>
+</html>

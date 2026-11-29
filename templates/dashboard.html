@@ -1,0 +1,69 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>College Placement Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="dashboard-page">
+
+    <header class="dashboard-header">
+        <h1>College Placement Management System</h1>
+        <p>Manage Students, Companies and Placement Activities</p>
+    </header>
+
+    <main class="dashboard-container">
+
+        <div class="dashboard-heading">
+            <h2>Dashboard Modules</h2>
+            <p>Select a module to manage placement activities.</p>
+        </div>
+
+        <div class="dashboard-cards">
+
+            <div class="module-card">
+                <div class="module-icon">🎓</div>
+                <h2>Student Management</h2>
+                <p>Add, view, edit and delete student records.</p>
+                <a href="/students">Open Module →</a>
+            </div>
+
+            <div class="module-card">
+                <div class="module-icon">🏢</div>
+                <h2>Company Management</h2>
+                <p>Manage company details and job roles.</p>
+                <a href="/companies">Open Module →</a>
+            </div>
+
+            <div class="module-card">
+                <div class="module-icon">💼</div>
+                <h2>Placement Drives</h2>
+                <p>Create and manage placement drives.</p>
+                <a href="/placement_drives">Open Module →</a>
+            </div>
+
+            <div class="module-card">
+                <div class="module-icon">📝</div>
+                <h2>Placement Applications</h2>
+                <p>Apply for jobs and track application status.</p>
+                <a href="/applications">Open Module →</a>
+            </div>
+
+            <div class="module-card">
+                <div class="module-icon">📊</div>
+                <h2>Placement Reports</h2>
+                <p>View placement statistics and selected students.</p>
+                <a href="/reports">Open Module →</a>
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer class="dashboard-footer">
+        College Placement Management System | 2026
+    </footer>
+
+</body>
+</html>
