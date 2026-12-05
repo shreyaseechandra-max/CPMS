@@ -1,3 +1,4 @@
+import os
 from datetime import date
 from flask import Flask, render_template, request, redirect
 import sqlite3
@@ -5,11 +6,13 @@ import sqlite3
 app = Flask(__name__)
 
 # Database connection
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "students.db")
+
 def get_db_connection():
-    conn = sqlite3.connect("students.db")
+    conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
-
 # Create student table
 def create_table():
     conn = get_db_connection()
@@ -598,6 +601,8 @@ def reports():
     )
 
 
+# Create database tables when the application starts
+create_table()
+
 if __name__ == "__main__":
-    create_table()
-    app.run(debug=True)
+    app.run(debug=False)
