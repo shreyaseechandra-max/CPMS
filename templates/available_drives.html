@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Available Placement Drives - CPMS</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            margin: 0;
+        }
+
+        header {
+            background: #243b64;
+            color: white;
+            padding: 20px;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .drive-card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            color: #243b64;
+        }
+
+        button {
+            background: #198754;
+            color: white;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #146c43;
+        }
+
+        a {
+            color: white;
+            text-decoration: none;
+            background: #243b64;
+            padding: 10px 15px;
+            border-radius: 5px;
+        }
+
+        .message {
+            color: #b42318;
+        }
+
+        .empty {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h2 style="color:white;">Available Placement Drives</h2>
+        <a href="{{ url_for('student_dashboard') }}">
+            Back to Dashboard
+        </a>
+    </header>
+
+    <div class="container">
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <p class="message">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        {% if drives %}
+
+            {% for drive in drives %}
+
+                <div class="drive-card">
+
+                    <h2>{{ drive['company_name'] }}</h2>
+
+                    <p>
+                        <b>Job Title:</b>
+                        {{ drive['job_title'] }}
+                    </p>
+
+                    <p>
+                        <b>Description:</b>
+                        {{ drive['job_description'] }}
+                    </p>
+
+                    <p>
+                        <b>Package:</b>
+                        {{ drive['package'] }} LPA
+                    </p>
+
+                    <p>
+                        <b>Required CGPA:</b>
+                        {{ drive['eligibility_cgpa'] }}
+                    </p>
+
+                    <p>
+                        <b>Drive Date:</b>
+                        {{ drive['drive_date'] }}
+                    </p>
+
+                    <p>
+                        <b>Application Deadline:</b>
+                        {{ drive['application_deadline'] }}
+                    </p>
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('apply_for_drive', drive_id=drive['id']) }}"
+                    >
+                        <button type="submit">
+                            Apply Now
+                        </button>
+                    </form>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="empty">
+                <h3>No eligible placement drives available right now.</h3>
+                <p>Please check again later.</p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</body>
+</html>

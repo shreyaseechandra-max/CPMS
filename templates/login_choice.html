@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CPMS - Login</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+            width: 350px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #243b64;
+        }
+
+        p {
+            color: #666;
+        }
+
+        a {
+            display: block;
+            text-decoration: none;
+            background: #243b64;
+            color: white;
+            padding: 14px;
+            margin: 15px 0;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        a:hover {
+            background: #365b91;
+        }
+
+        .register {
+            background: #198754;
+        }
+
+        .register:hover {
+            background: #146c43;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>College Placement Management System</h1>
+
+        <p>Please select your login type</p>
+
+        <a href="{{ url_for('student_login') }}">
+            Student Login
+        </a>
+
+        <a href="{{ url_for('admin_login') }}">
+            Admin Login
+        </a>
+
+        <a href="{{ url_for('register') }}" class="register">
+            Student Registration
+        </a>
+
+    </div>
+
+</body>
+</html>

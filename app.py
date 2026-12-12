@@ -1,20 +1,48 @@
+
 import os
-from datetime import date
-from flask import Flask, render_template, request, redirect
 import sqlite3
+from datetime import date
+from functools import wraps
+
+from flask import (
+    Flask, render_template, request,
+    redirect, session, url_for, flash
+)
+
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash
+)
+
 
 app = Flask(__name__)
 
-# Database connection
+app.secret_key = os.environ.get(
+    "SECRET_KEY",
+    "change-this-to-a-long-random-secret"
+)
+
+
+# ==========================================
+# DATABASE CONNECTION
+# ==========================================
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "students.db")
+
 
 def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
-# Create student table
+
+
+# ==========================================
+# CREATE DATABASE TABLES
+# ==========================================
+
 def create_table():
+
     conn = get_db_connection()
 
     conn.execute("""
@@ -28,7 +56,6 @@ def create_table():
         )
     """)
 
-    # Create company table
     conn.execute("""
         CREATE TABLE IF NOT EXISTS companies (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -40,7 +67,6 @@ def create_table():
         )
     """)
 
-    # Create placement drive table
     conn.execute("""
         CREATE TABLE IF NOT EXISTS placement_drives (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,7 +80,6 @@ def create_table():
         )
     """)
 
-    # Create application table
     conn.execute("""
         CREATE TABLE IF NOT EXISTS applications (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -65,19 +90,354 @@ def create_table():
         )
     """)
 
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            password TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'student',
+            student_id INTEGER
+        )
+    """)
+
+    # Migration for an existing users table
+    columns = conn.execute(
+        "PRAGMA table_info(users)"
+    ).fetchall()
+
+    column_names = [column["name"] for column in columns]
+
+    if "student_id" not in column_names:
+        conn.execute(
+            "ALTER TABLE users ADD COLUMN student_id INTEGER"
+        )
 
     conn.commit()
     conn.close()
 
 
-# Home Dashboard
+# ==========================================
+# LOGIN PROTECTION
+# ==========================================
+
+def login_required(func):
+
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+
+        if "user_id" not in session:
+            return redirect(url_for("login"))
+
+        return func(*args, **kwargs)
+
+    return wrapper
+
+
+def admin_required(func):
+
+    @wraps(func)
+    @login_required
+    def wrapper(*args, **kwargs):
+
+        if session.get("role") != "admin":
+            return "Access Denied: Admin only", 403
+
+        return func(*args, **kwargs)
+
+    return wrapper
+
+
+def student_required(func):
+
+    @wraps(func)
+    @login_required
+    def wrapper(*args, **kwargs):
+
+        if session.get("role") != "student":
+            return "Access Denied: Student only", 403
+
+        return func(*args, **kwargs)
+
+    return wrapper
+
+
+# ==========================================
+# FIRST-TIME ADMIN REGISTRATION
+# ==========================================
+
+@app.route("/setup_admin", methods=["GET", "POST"])
+def setup_admin():
+
+    conn = get_db_connection()
+
+    user_count = conn.execute(
+    "SELECT COUNT(*) FROM users WHERE role = 'admin'"
+).fetchone()[0]
+
+    conn.close()
+
+    if user_count > 0:
+        return redirect(url_for("admin_login"))
+
+    if request.method == "POST":
+
+        username = request.form["username"].strip()
+        password = request.form["password"]
+
+        if not username or len(password) < 8:
+            flash("Username is required and password must contain at least 8 characters.")
+            return redirect(url_for("setup_admin"))
+
+        conn = get_db_connection()
+
+        try:
+            conn.execute("""
+                INSERT INTO users (username, password, role)
+                VALUES (?, ?, 'admin')
+            """, (
+                username,
+                generate_password_hash(password)
+            ))
+
+            conn.commit()
+            flash("Admin account created successfully!")
+
+        except sqlite3.IntegrityError:
+            flash("Username already exists.")
+
+        finally:
+            conn.close()
+
+        return redirect(url_for("admin_login"))
+
+    return render_template("setup_admin.html")
+
+
+# ==========================================
+# STUDENT REGISTRATION
+# ==========================================
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+
+    if request.method == "POST":
+
+        name = request.form["name"].strip()
+        email = request.form["email"].strip()
+        department = request.form["department"].strip()
+        phone = request.form.get("phone", "").strip()
+        username = request.form["username"].strip()
+        password = request.form["password"]
+
+        try:
+            cgpa = float(request.form["cgpa"])
+
+            if not 0 <= cgpa <= 10:
+                raise ValueError
+
+        except ValueError:
+            flash("Please enter a valid CGPA between 0 and 10.")
+            return redirect(url_for("register"))
+
+        if not all([name, email, department, username]):
+            flash("Please fill all required fields.")
+            return redirect(url_for("register"))
+
+        if len(password) < 8:
+            flash("Password must contain at least 8 characters.")
+            return redirect(url_for("register"))
+
+        conn = get_db_connection()
+
+        try:
+
+            cursor = conn.execute("""
+                INSERT INTO students
+                (name, email, department, cgpa, phone)
+                VALUES (?, ?, ?, ?, ?)
+            """, (
+                name, email, department, cgpa, phone
+            ))
+
+            student_id = cursor.lastrowid
+
+            conn.execute("""
+                INSERT INTO users
+                (username, password, role, student_id)
+                VALUES (?, ?, 'student', ?)
+            """, (
+                username,
+                generate_password_hash(password),
+                student_id
+            ))
+
+            conn.commit()
+            flash("Registration successful! Please login.")
+
+        except sqlite3.IntegrityError:
+            conn.rollback()
+            flash("Username already exists. Choose another username.")
+
+        finally:
+            conn.close()
+
+        return redirect(url_for("student_login"))
+
+    return render_template("register.html")
+
+
+# ==========================================
+# LOGIN SELECTION
+# ==========================================
+
+@app.route("/login")
+def login():
+
+    if session.get("role") == "admin":
+        return redirect(url_for("home"))
+
+    if session.get("role") == "student":
+        return redirect(url_for("student_dashboard"))
+
+    return render_template("login_choice.html")
+
+
+# ==========================================
+# ADMIN LOGIN
+# ==========================================
+
+@app.route("/admin_login", methods=["GET", "POST"])
+def admin_login():
+
+    if request.method == "POST":
+
+        username = request.form["username"].strip()
+        password = request.form["password"]
+
+        conn = get_db_connection()
+
+        user = conn.execute("""
+            SELECT * FROM users
+            WHERE username = ? AND role = 'admin'
+        """, (username,)).fetchone()
+
+        conn.close()
+
+        if user and check_password_hash(user["password"], password):
+
+            session.clear()
+            session["user_id"] = user["id"]
+            session["username"] = user["username"]
+            session["role"] = "admin"
+
+            return redirect(url_for("home"))
+
+        flash("Invalid admin username or password!")
+
+    return render_template("admin_login.html")
+
+
+# ==========================================
+# STUDENT LOGIN
+# ==========================================
+
+@app.route("/student_login", methods=["GET", "POST"])
+def student_login():
+
+    if request.method == "POST":
+
+        username = request.form["username"].strip()
+        password = request.form["password"]
+
+        conn = get_db_connection()
+
+        user = conn.execute("""
+            SELECT * FROM users
+            WHERE username = ? AND role = 'student'
+        """, (username,)).fetchone()
+
+        conn.close()
+
+        if user and check_password_hash(user["password"], password):
+
+            session.clear()
+            session["user_id"] = user["id"]
+            session["username"] = user["username"]
+            session["role"] = "student"
+            session["student_id"] = user["student_id"]
+
+            return redirect(url_for("student_dashboard"))
+
+        flash("Invalid student username or password!")
+
+    return render_template("student_login.html")
+
+
+# ==========================================
+# LOGOUT
+# ==========================================
+
+@app.route("/logout")
+def logout():
+
+    session.clear()
+
+    return redirect(url_for("login"))
+
+
+# ==========================================
+# ADMIN DASHBOARD
+# ==========================================
+
 @app.route("/")
+@admin_required
 def home():
+
     return render_template("dashboard.html")
 
 
-# View and add students
+# ==========================================
+# STUDENT DASHBOARD
+# ==========================================
+
+@app.route("/student_dashboard")
+@student_required
+def student_dashboard():
+
+    conn = get_db_connection()
+
+    student = conn.execute("""
+        SELECT * FROM students WHERE id = ?
+    """, (session["student_id"],)).fetchone()
+
+    applications = conn.execute("""
+        SELECT applications.*,
+               placement_drives.job_title,
+               companies.company_name
+        FROM applications
+        JOIN placement_drives
+        ON applications.drive_id = placement_drives.id
+        JOIN companies
+        ON placement_drives.company_id = companies.id
+        WHERE applications.student_id = ?
+        ORDER BY applications.id DESC
+    """, (session["student_id"],)).fetchall()
+
+    conn.close()
+
+    return render_template(
+        "student_dashboard.html",
+        student=student,
+        applications=applications
+    )
+
+
+# ==========================================
+# ADMIN: VIEW AND ADD STUDENTS
+# ==========================================
+
 @app.route("/students", methods=["GET", "POST"])
+@admin_required
 def students():
 
     if request.method == "POST":
@@ -99,7 +459,7 @@ def students():
         conn.commit()
         conn.close()
 
-        return redirect("/students")
+        return redirect(url_for("students"))
 
     conn = get_db_connection()
 
@@ -125,8 +485,12 @@ def students():
     )
 
 
+# ==========================================
+# ADMIN: COMPANIES
+# ==========================================
 
 @app.route("/companies", methods=["GET", "POST"])
+@admin_required
 def companies():
 
     if request.method == "POST":
@@ -145,17 +509,14 @@ def companies():
              eligibility_cgpa, location)
             VALUES (?, ?, ?, ?, ?)
         """, (
-            company_name,
-            job_role,
-            package,
-            eligibility_cgpa,
-            location
+            company_name, job_role, package,
+            eligibility_cgpa, location
         ))
 
         conn.commit()
         conn.close()
 
-        return redirect("/companies")
+        return redirect(url_for("companies"))
 
     conn = get_db_connection()
 
@@ -181,8 +542,12 @@ def companies():
     )
 
 
-# View and add placement drives
+# ==========================================
+# ADMIN: PLACEMENT DRIVES
+# ==========================================
+
 @app.route("/placement_drives", methods=["GET", "POST"])
+@admin_required
 def placement_drives():
 
     if request.method == "POST":
@@ -204,19 +569,15 @@ def placement_drives():
              application_deadline)
             VALUES (?, ?, ?, ?, ?, ?, ?)
         """, (
-            company_id,
-            job_title,
-            job_description,
-            package,
-            eligibility_cgpa,
-            drive_date,
+            company_id, job_title, job_description,
+            package, eligibility_cgpa, drive_date,
             application_deadline
         ))
 
         conn.commit()
         conn.close()
 
-        return redirect("/placement_drives")
+        return redirect(url_for("placement_drives"))
 
     conn = get_db_connection()
 
@@ -241,8 +602,13 @@ def placement_drives():
         drives=drive_list
     )
 
-# Edit student
+
+# ==========================================
+# ADMIN: EDIT STUDENT
+# ==========================================
+
 @app.route("/edit/<int:id>", methods=["GET", "POST"])
+@admin_required
 def edit_student(id):
 
     conn = get_db_connection()
@@ -264,7 +630,7 @@ def edit_student(id):
         conn.commit()
         conn.close()
 
-        return redirect("/students")
+        return redirect(url_for("students"))
 
     student = conn.execute(
         "SELECT * FROM students WHERE id=?", (id,)
@@ -278,8 +644,12 @@ def edit_student(id):
     return render_template("edit.html", student=student)
 
 
-# Edit company
+# ==========================================
+# ADMIN: EDIT COMPANY
+# ==========================================
+
 @app.route("/edit_company/<int:id>", methods=["GET", "POST"])
+@admin_required
 def edit_company(id):
 
     conn = get_db_connection()
@@ -298,18 +668,14 @@ def edit_company(id):
                 eligibility_cgpa=?, location=?
             WHERE id=?
         """, (
-            company_name,
-            job_role,
-            package,
-            eligibility_cgpa,
-            location,
-            id
+            company_name, job_role, package,
+            eligibility_cgpa, location, id
         ))
 
         conn.commit()
         conn.close()
 
-        return redirect("/companies")
+        return redirect(url_for("companies"))
 
     company = conn.execute(
         "SELECT * FROM companies WHERE id=?", (id,)
@@ -326,43 +692,58 @@ def edit_company(id):
     )
 
 
-# Delete company
+# ==========================================
+# ADMIN: DELETE COMPANY
+# ==========================================
+
 @app.route("/delete_company/<int:id>")
+@admin_required
 def delete_company(id):
 
     conn = get_db_connection()
 
     conn.execute(
-        "DELETE FROM companies WHERE id = ?", (id,)
+        "DELETE FROM companies WHERE id=?", (id,)
     )
 
     conn.commit()
     conn.close()
 
-    return redirect("/companies")
+    return redirect(url_for("companies"))
 
-# Delete student
+
+# ==========================================
+# ADMIN: DELETE STUDENT
+# ==========================================
+
 @app.route("/delete/<int:id>")
+@admin_required
 def delete_student(id):
 
     conn = get_db_connection()
 
     conn.execute(
-        "DELETE FROM students WHERE id = ?", (id,)
+        "DELETE FROM students WHERE id=?", (id,)
     )
 
     conn.commit()
     conn.close()
 
-    return redirect("/students")
+    return redirect(url_for("students"))
 
 
-# Edit Placement Drive
+# ==========================================
+# ADMIN: EDIT PLACEMENT DRIVE
+# ==========================================
+
 @app.route("/edit_drive/<int:id>", methods=["GET", "POST"])
+@admin_required
 def edit_drive(id):
+
     conn = get_db_connection()
 
     if request.method == "POST":
+
         job_title = request.form["job_title"]
         job_description = request.form["job_description"]
         package = request.form["package"]
@@ -377,18 +758,15 @@ def edit_drive(id):
                 application_deadline=?
             WHERE id=?
         """, (
-            job_title,
-            job_description,
-            package,
-            eligibility_cgpa,
-            drive_date,
-            application_deadline,
-            id
+            job_title, job_description, package,
+            eligibility_cgpa, drive_date,
+            application_deadline, id
         ))
 
         conn.commit()
         conn.close()
-        return redirect("/placement_drives")
+
+        return redirect(url_for("placement_drives"))
 
     drive = conn.execute(
         "SELECT * FROM placement_drives WHERE id=?", (id,)
@@ -402,9 +780,14 @@ def edit_drive(id):
     return render_template("edit_drive.html", drive=drive)
 
 
-# Delete Placement Drive
+# ==========================================
+# ADMIN: DELETE PLACEMENT DRIVE
+# ==========================================
+
 @app.route("/delete_drive/<int:id>")
+@admin_required
 def delete_drive(id):
+
     conn = get_db_connection()
 
     conn.execute(
@@ -414,11 +797,119 @@ def delete_drive(id):
     conn.commit()
     conn.close()
 
-    return redirect("/placement_drives")
+    return redirect(url_for("placement_drives"))
 
 
-# Placement Application Management
+# ==========================================
+# STUDENT: VIEW ELIGIBLE PLACEMENT DRIVES
+# ==========================================
+
+@app.route("/available_drives")
+@student_required
+def available_drives():
+
+    conn = get_db_connection()
+
+    student = conn.execute(
+        "SELECT * FROM students WHERE id = ?",
+        (session["student_id"],)
+    ).fetchone()
+
+    if student is None:
+        conn.close()
+        return "Student profile not found", 404
+
+    drives = conn.execute("""
+        SELECT placement_drives.*,
+               companies.company_name
+        FROM placement_drives
+        JOIN companies
+        ON placement_drives.company_id = companies.id
+        WHERE placement_drives.eligibility_cgpa <= ?
+        AND placement_drives.application_deadline >= ?
+        ORDER BY placement_drives.drive_date
+    """, (
+        student["cgpa"],
+        date.today().isoformat()
+    )).fetchall()
+
+    conn.close()
+
+    return render_template(
+        "available_drives.html",
+        drives=drives
+    )
+
+
+# ==========================================
+# STUDENT: APPLY FOR PLACEMENT
+# ==========================================
+
+@app.route("/apply/<int:drive_id>", methods=["POST"])
+@student_required
+def apply_for_drive(drive_id):
+
+    conn = get_db_connection()
+
+    student = conn.execute(
+        "SELECT * FROM students WHERE id = ?",
+        (session["student_id"],)
+    ).fetchone()
+
+    drive = conn.execute(
+        "SELECT * FROM placement_drives WHERE id = ?",
+        (drive_id,)
+    ).fetchone()
+
+    if student is None or drive is None:
+        conn.close()
+        return "Student or placement drive not found", 404
+
+    if student["cgpa"] < drive["eligibility_cgpa"]:
+        conn.close()
+        flash("You are not eligible for this placement drive.")
+        return redirect(url_for("available_drives"))
+
+    if drive["application_deadline"] < date.today().isoformat():
+        conn.close()
+        flash("Application deadline has expired.")
+        return redirect(url_for("available_drives"))
+
+    existing = conn.execute("""
+        SELECT * FROM applications
+        WHERE student_id = ? AND drive_id = ?
+    """, (
+        session["student_id"], drive_id
+    )).fetchone()
+
+    if existing:
+        flash("You have already applied for this drive.")
+
+    else:
+        conn.execute("""
+            INSERT INTO applications
+            (student_id, drive_id, application_date, status)
+            VALUES (?, ?, ?, 'Applied')
+        """, (
+            session["student_id"],
+            drive_id,
+            date.today().isoformat()
+        ))
+
+        conn.commit()
+        flash("Application submitted successfully!")
+
+    conn.close()
+
+    return redirect(url_for("available_drives"))
+
+
+# ==========================================
+# ADMIN: APPLICATION MANAGEMENT
+# ==========================================
+
 @app.route("/applications", methods=["GET", "POST"])
+@admin_required
 def applications():
 
     message = ""
@@ -447,7 +938,7 @@ def applications():
             message = "Invalid Placement Drive ID!"
 
         elif student["cgpa"] < drive["eligibility_cgpa"]:
-            message = "Sorry! You are not eligible for this placement drive."
+            message = "Student is not eligible for this drive."
 
         elif drive["application_deadline"] < date.today().isoformat():
             message = "Application deadline has expired!"
@@ -459,18 +950,17 @@ def applications():
             """, (student_id, drive_id)).fetchone()
 
             if existing:
-                message = "You have already applied for this drive!"
+                message = "Student has already applied!"
 
             else:
                 conn.execute("""
                     INSERT INTO applications
                     (student_id, drive_id, application_date, status)
-                    VALUES (?, ?, ?, ?)
+                    VALUES (?, ?, ?, 'Applied')
                 """, (
                     student_id,
                     drive_id,
-                    date.today().isoformat(),
-                    "Applied"
+                    date.today().isoformat()
                 ))
 
                 conn.commit()
@@ -514,8 +1004,12 @@ def applications():
     )
 
 
-# Update Application Status
+# ==========================================
+# ADMIN: UPDATE APPLICATION STATUS
+# ==========================================
+
 @app.route("/update_application/<int:id>", methods=["POST"])
+@admin_required
 def update_application(id):
 
     status = request.form["status"]
@@ -541,11 +1035,15 @@ def update_application(id):
     conn.commit()
     conn.close()
 
-    return redirect("/applications")
+    return redirect(url_for("applications"))
 
 
-# Placement Reports
+# ==========================================
+# ADMIN: PLACEMENT REPORTS
+# ==========================================
+
 @app.route("/reports")
+@admin_required
 def reports():
 
     conn = get_db_connection()
@@ -567,8 +1065,7 @@ def reports():
     ).fetchone()[0]
 
     total_selected = conn.execute("""
-        SELECT COUNT(*)
-        FROM applications
+        SELECT COUNT(*) FROM applications
         WHERE status = 'Selected'
     """).fetchone()[0]
 
@@ -601,7 +1098,10 @@ def reports():
     )
 
 
-# Create database tables when the application starts
+# ==========================================
+# START APPLICATION
+# ==========================================
+
 create_table()
 
 if __name__ == "__main__":

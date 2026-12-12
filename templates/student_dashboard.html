@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Dashboard - CPMS</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            margin: 0;
+        }
+
+        header {
+            background: #243b64;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .profile, .applications {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            color: #243b64;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #243b64;
+            color: white;
+        }
+
+        .btn {
+            background: #198754;
+            color: white;
+            padding: 10px 16px;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        .logout {
+            background: #dc3545;
+            color: white;
+            padding: 10px 16px;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        .empty {
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+
+        <h2 style="color:white;">
+            Student Dashboard
+        </h2>
+
+        <a href="{{ url_for('logout') }}" class="logout">
+            Logout
+        </a>
+
+    </header>
+
+    <div class="container">
+
+        <div class="profile">
+
+            <h2>Welcome, {{ student['name'] }}!</h2>
+
+            <p><b>Student ID:</b> {{ student['id'] }}</p>
+
+            <p><b>Email:</b> {{ student['email'] }}</p>
+
+            <p><b>Department:</b> {{ student['department'] }}</p>
+
+            <p><b>CGPA:</b> {{ student['cgpa'] }}</p>
+
+            <p><b>Phone:</b> {{ student['phone'] }}</p>
+
+            <br>
+
+            <a href="{{ url_for('available_drives') }}" class="btn">
+                View Available Placement Drives
+            </a>
+
+        </div>
+
+
+        <div class="applications">
+
+            <h2>My Applications</h2>
+
+            {% if applications %}
+
+            <table>
+
+                <tr>
+                    <th>Application ID</th>
+                    <th>Company</th>
+                    <th>Job Role</th>
+                    <th>Application Date</th>
+                    <th>Status</th>
+                </tr>
+
+                {% for app in applications %}
+
+                <tr>
+                    <td>{{ app['id'] }}</td>
+                    <td>{{ app['company_name'] }}</td>
+                    <td>{{ app['job_title'] }}</td>
+                    <td>{{ app['application_date'] }}</td>
+                    <td>{{ app['status'] }}</td>
+                </tr>
+
+                {% endfor %}
+
+            </table>
+
+            {% else %}
+
+            <p class="empty">
+                You have not applied for any placement drive yet.
+            </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</body>
+</html>
