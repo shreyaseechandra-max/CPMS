@@ -223,27 +223,16 @@ def reset_live_admin():
             return "Invalid reset key!"
 
         conn = get_db_connection()
+
         users = conn.execute(
-    "SELECT id, username, role FROM users"
-).fetchall()
+            "SELECT id, username, role FROM users"
+        ).fetchall()
 
-print("LIVE USERS:", [dict(user) for user in users])
+        print("LIVE USERS:", [dict(user) for user in users])
 
-        hashed_password = generate_password_hash(password)
-
-        cursor = conn.execute(
-            """UPDATE users
-               SET username = ?, password = ?
-               WHERE role = 'admin'""",
-            (username, hashed_password)
-        )
-
-        updated_count = cursor.rowcount
-
-        conn.commit()
         conn.close()
 
-        return f"Admin records updated: {updated_count}"
+        return "Check Render Logs for LIVE USERS"
 
     return render_template('reset_live_admin.html')
 # ==========================================
