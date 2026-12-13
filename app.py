@@ -216,7 +216,7 @@ def setup_admin():
 def reset_live_admin():
     if request.method == 'POST':
         reset_key = request.form['reset_key']
-        username = request.form['username']
+        username = request.form['username'].strip()
         password = request.form['password']
 
         if reset_key != os.environ.get('ADMIN_RESET_KEY'):
@@ -227,23 +227,20 @@ def reset_live_admin():
         hashed_password = generate_password_hash(password)
 
         cursor = conn.execute(
-    """UPDATE users
-       SET username = ?, password = ?
-       WHERE role = 'admin'""",
-    (username, hashed_password)
-)
+            """UPDATE users
+               SET username = ?, password = ?
+               WHERE role = 'admin'""",
+            (username, hashed_password)
+        )
 
-updated_count = cursor.rowcount
+        updated_count = cursor.rowcount
 
-conn.commit()
-conn.close()
+        conn.commit()
+        conn.close()
 
-return f"Admin records updated: {updated_count}"
-
-        return "Admin credentials reset successfully!"
+        return f"Admin records updated: {updated_count}"
 
     return render_template('reset_live_admin.html')
-
 # ==========================================
 # STUDENT REGISTRATION
 # ==========================================
