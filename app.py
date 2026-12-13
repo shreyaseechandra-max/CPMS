@@ -223,6 +223,11 @@ def reset_live_admin():
             return "Invalid reset key!"
 
         conn = get_db_connection()
+        users = conn.execute(
+    "SELECT id, username, role FROM users"
+).fetchall()
+
+print("LIVE USERS:", [dict(user) for user in users])
 
         hashed_password = generate_password_hash(password)
 
