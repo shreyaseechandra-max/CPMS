@@ -212,6 +212,33 @@ def setup_admin():
 
     return render_template("setup_admin.html")
 
+@app.route('/reset_live_admin', methods=['GET', 'POST'])
+def reset_live_admin():
+    if request.method == 'POST':
+        reset_key = request.form['reset_key']
+        username = request.form['username']
+        password = request.form['password']
+
+        if reset_key != os.environ.get('ADMIN_RESET_KEY'):
+            return "Invalid reset key!"
+
+        conn = get_db_connection()
+
+        hashed_password = generate_password_hash(password)
+
+        conn.execute(
+            """UPDATE users
+               SET username = ?, password = ?
+               WHERE role = 'admin'""",
+            (username, hashed_password)
+        )
+
+        conn.commit()
+        conn.close()
+
+        return "Admin credentials reset successfully!"
+
+    return render_template('reset_live_admin.html')
 
 # ==========================================
 # STUDENT REGISTRATION
