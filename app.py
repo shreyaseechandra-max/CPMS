@@ -226,15 +226,19 @@ def reset_live_admin():
 
         hashed_password = generate_password_hash(password)
 
-        conn.execute(
-            """UPDATE users
-               SET username = ?, password = ?
-               WHERE role = 'admin'""",
-            (username, hashed_password)
-        )
+        cursor = conn.execute(
+    """UPDATE users
+       SET username = ?, password = ?
+       WHERE role = 'admin'""",
+    (username, hashed_password)
+)
 
-        conn.commit()
-        conn.close()
+updated_count = cursor.rowcount
+
+conn.commit()
+conn.close()
+
+return f"Admin records updated: {updated_count}"
 
         return "Admin credentials reset successfully!"
 
